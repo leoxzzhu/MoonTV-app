@@ -118,7 +118,11 @@
         min-height: 20px;
       }
       .status.error {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 138, 138, 0.1);
         color: var(--danger);
+        font-weight: 600;
       }
       .status.success {
         color: var(--success);
@@ -214,15 +218,16 @@
 
     <script>
       var STORAGE_KEY = "moontv.serverUrl";
+      var ATTEMPT_KEY = "moontv.lastAttempt";
       var input = document.getElementById("serverUrl");
-      var status = document.getElementById("status");
+      var statusEl = document.getElementById("status");
       var connectButton = document.getElementById("connect");
       var testButton = document.getElementById("test");
       var clearButton = document.getElementById("clear");
 
       function setStatus(message, type) {
-        status.textContent = message || "";
-        status.className = "status" + (type ? " " + type : "");
+        statusEl.textContent = message || "";
+        statusEl.className = "status" + (type ? " " + type : "");
       }
 
       function normalize(raw) {
@@ -247,6 +252,11 @@
 
       function openServer(url) {
         localStorage.setItem(STORAGE_KEY, url);
+        // Capacitor returns here via server.errorPath when the main frame fails.
+        sessionStorage.setItem(
+          ATTEMPT_KEY,
+          JSON.stringify({ url: url, at: Date.now() })
+        );
         window.location.replace(url);
       }
 
@@ -283,19 +293,10 @@
           );
           return;
         }
-        busy(true);
-        setStatus("正在连接 " + url + " …");
-        checkReachability(url).then(function (reachable) {
-          if (!reachable) {
-            busy(false);
-            setStatus(
-              "无法访问该地址，请检查端口、网络或协议（http/https）后重试。",
-              "error"
-            );
-            return;
-          }
-          openServer(url);
-        });
+        // A cross-scheme fetch is blocked by Android WebView's mixed content
+        // policy, so entering must never depend on the reachability precheck.
+        setStatus("正在打开 " + url + " …", "success");
+        openServer(url);
       });
 
       testButton.addEventListener("click", function () {
@@ -311,7 +312,7 @@
           setStatus(
             reachable
               ? "服务器可达，点击「保存并进入」即可打开。"
-              : "无法访问该地址，请检查端口、网络或协议。",
+              : "检测失败：地址不可达，或 WebView 拦截了跨协议检测。可直接点「保存并进入」实际尝试，打不开会自动回到本页。",
             reachable ? "success" : "error"
           );
         });
@@ -326,9 +327,27 @@
       });
 
       var saved = localStorage.getItem(STORAGE_KEY);
+      var lastAttempt = null;
+      try {
+        lastAttempt = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY));
+        sessionStorage.removeItem(ATTEMPT_KEY);
+      } catch (error) {
+        lastAttempt = null;
+      }
+
       if (saved) {
         input.value = saved;
         clearButton.hidden = false;
+      }
+
+      if (lastAttempt && Date.now() - lastAttempt.at < 60000) {
+        setStatus(
+          "打开 " +
+            lastAttempt.url +
+            " 失败，已自动返回设置页。请检查地址、端口和网络后重试。",
+          "error"
+        );
+      } else if (saved) {
         setStatus("已保存：" + saved + "，点击「保存并进入」打开应用。");
       }
     </script>

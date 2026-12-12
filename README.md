@@ -63,7 +63,8 @@ adb reverse tcp:3000 tcp:3000
 
 调试 WebView：桌面 Chrome 打开 `chrome://inspect/#devices`，选中该应用的 WebView 点 `inspect`，即可用 DevTools 看 Elements / Console / Network，这就是 APK 内实际显示的页面。
 
-- 地址不可达时，`server.errorPath` 会让 WebView 自动回到「服务器设置」页，不会白屏。
+- 「保存并进入」直接跳转，不做连通性预检；地址不可达时 `server.errorPath` 会让 WebView 自动回到「服务器设置」页并显示红色失败提示，不会白屏。
+- 「仅测试连通性」只是辅助检测：APK 的 WebView 会拦截从 `https://localhost` 发起的 http 请求，检测结果可能误报失败，以「保存并进入」的实际结果为准。
 - 结束调试：`adb reverse --remove tcp:3000`
 - 只在桌面看设置页，不起 APK：`python3 -m http.server 3001 -d launcher --bind 127.0.0.1`，浏览器打开 `http://127.0.0.1:3001`。
 - 装了 Android SDK 也可用 `npx cap run android --livereload --external` 直接跑真机热重载。
