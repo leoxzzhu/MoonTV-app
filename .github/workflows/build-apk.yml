@@ -31,6 +31,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Configure Android SDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -65,11 +68,53 @@ jobs:
           PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
         run: npx cap sync android
 
+      - name: Configure Gradle mirrors
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/mirrors.gradle" <<'EOF'
+          def aliyunGoogle = 'https://maven.aliyun.com/repository/google'
+          def aliyunPublic = 'https://maven.aliyun.com/repository/public'
+
+          settingsEvaluated { settings ->
+            settings.pluginManagement.repositories {
+              maven { url aliyunGoogle }
+              maven { url aliyunPublic }
+              gradlePluginPortal()
+              google()
+              mavenCentral()
+            }
+            settings.dependencyResolutionManagement.repositories {
+              maven { url aliyunGoogle }
+              maven { url aliyunPublic }
+              google()
+              mavenCentral()
+            }
+          }
+
+          allprojects {
+            repositories {
+              maven { url aliyunGoogle }
+              maven { url aliyunPublic }
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt/3"
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep 30
+            fi
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
