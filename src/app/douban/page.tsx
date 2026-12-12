@@ -124,6 +124,9 @@ function DoubanPageClient() {
       }
     } catch (err) {
       console.error(err);
+      setDoubanData([]);
+      setHasMore(false);
+      setLoading(false);
     }
   }, [type, primarySelection, secondarySelection, getRequestParams]);
 
@@ -183,6 +186,7 @@ function DoubanPageClient() {
           }
         } catch (err) {
           console.error(err);
+          setHasMore(false);
         } finally {
           setIsLoadingMore(false);
         }

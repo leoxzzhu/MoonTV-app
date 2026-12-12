@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable no-console, @typescript-eslint/no-explicit-any */
 
 import { CheckCircle, Heart, Link, PlayCircleIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -100,9 +100,11 @@ export default function VideoCard({
   const actualPoster = aggregateData?.first.poster ?? poster;
   const actualSource = aggregateData?.first.source ?? source;
   const actualId = aggregateData?.first.id ?? id;
-  const actualDoubanId = String(
-    aggregateData?.mostFrequentDoubanId ?? douban_id
-  );
+  const doubanIdValue = aggregateData?.mostFrequentDoubanId ?? douban_id;
+  const actualDoubanId =
+    doubanIdValue === undefined || doubanIdValue === null || doubanIdValue === ''
+      ? undefined
+      : String(doubanIdValue);
   const actualEpisodes = aggregateData?.mostFrequentEpisodes ?? episodes;
   const actualYear = aggregateData?.first.year ?? year;
   const actualQuery = query || '';
@@ -121,7 +123,7 @@ export default function VideoCard({
         const fav = await isFavorited(actualSource, actualId);
         setFavorited(fav);
       } catch (err) {
-        throw new Error('检查收藏状态失败');
+        console.error('检查收藏状态失败', err);
       }
     };
 
@@ -164,7 +166,7 @@ export default function VideoCard({
           setFavorited(true);
         }
       } catch (err) {
-        throw new Error('切换收藏状态失败');
+        console.error('切换收藏状态失败', err);
       }
     },
     [
@@ -189,7 +191,7 @@ export default function VideoCard({
         await deletePlayRecord(actualSource, actualId);
         onDelete?.();
       } catch (err) {
-        throw new Error('删除播放记录失败');
+        console.error('删除播放记录失败', err);
       }
     },
     [from, actualSource, actualId, onDelete]
@@ -291,35 +293,47 @@ export default function VideoCard({
 
         {/* 播放按钮 */}
         {config.showPlayButton && (
-          <div className='absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-300 ease-in-out delay-75 group-hover:opacity-100 group-hover:scale-100'>
+          <div className='absolute inset-0 flex items-center justify-center opacity-100 transition-all duration-300 ease-in-out delay-75 md:opacity-0 md:group-hover:opacity-100 md:group-hover:scale-100'>
             <PlayCircleIcon
               size={50}
               strokeWidth={0.8}
-              className='text-white fill-transparent transition-all duration-300 ease-out hover:fill-green-500 hover:scale-[1.1]'
+              className='text-white fill-transparent drop-shadow-lg transition-all duration-300 ease-out hover:fill-green-500 hover:scale-[1.1]'
             />
           </div>
         )}
 
         {/* 操作按钮 */}
         {(config.showHeart || config.showCheckCircle) && (
-          <div className='absolute bottom-3 right-3 flex gap-3 opacity-0 translate-y-2 transition-all duration-300 ease-in-out group-hover:opacity-100 group-hover:translate-y-0'>
+          <div className='absolute bottom-3 right-3 flex gap-2 opacity-100 translate-y-0 transition-all duration-300 ease-in-out md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0'>
             {config.showCheckCircle && (
-              <CheckCircle
+              <button
+                type='button'
+                aria-label='删除播放记录'
                 onClick={handleDeleteRecord}
-                size={20}
-                className='text-white transition-all duration-300 ease-out hover:stroke-green-500 hover:scale-[1.1]'
-              />
+                className='flex h-11 w-11 items-center justify-center rounded-full bg-black/45 transition-all duration-300 ease-out hover:bg-black/70'
+              >
+                <CheckCircle
+                  size={22}
+                  className='text-white transition-all duration-300 ease-out hover:stroke-green-500 hover:scale-[1.1]'
+                />
+              </button>
             )}
             {config.showHeart && (
-              <Heart
+              <button
+                type='button'
+                aria-label={favorited ? '取消收藏' : '添加收藏'}
                 onClick={handleToggleFavorite}
-                size={20}
-                className={`transition-all duration-300 ease-out ${
-                  favorited
-                    ? 'fill-red-600 stroke-red-600'
-                    : 'fill-transparent stroke-white hover:stroke-red-400'
-                } hover:scale-[1.1]`}
-              />
+                className='flex h-11 w-11 items-center justify-center rounded-full bg-black/45 transition-all duration-300 ease-out hover:bg-black/70'
+              >
+                <Heart
+                  size={22}
+                  className={`transition-all duration-300 ease-out ${
+                    favorited
+                      ? 'fill-red-600 stroke-red-600'
+                      : 'fill-transparent stroke-white hover:stroke-red-400'
+                  } hover:scale-[1.1]`}
+                />
+              </button>
             )}
           </div>
         )}
@@ -346,9 +360,10 @@ export default function VideoCard({
             target='_blank'
             rel='noopener noreferrer'
             onClick={(e) => e.stopPropagation()}
-            className='absolute top-2 left-2 opacity-0 -translate-x-2 transition-all duration-300 ease-in-out delay-100 group-hover:opacity-100 group-hover:translate-x-0'
+            aria-label='查看豆瓣详情'
+            className='absolute top-2 left-2 opacity-100 translate-x-0 transition-all duration-300 ease-in-out delay-100 md:opacity-0 md:-translate-x-2 md:group-hover:opacity-100 md:group-hover:translate-x-0'
           >
-            <div className='bg-green-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out'>
+            <div className='bg-green-500 text-white text-xs font-bold h-11 w-11 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out'>
               <Link size={16} />
             </div>
           </a>

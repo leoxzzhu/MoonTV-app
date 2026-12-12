@@ -186,6 +186,7 @@ function PlayPageClient() {
   // 播放进度保存相关
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastSaveTimeRef = useRef<number>(0);
+  const nextEpisodeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const artPlayerRef = useRef<any>(null);
   const artRef = useRef<HTMLDivElement | null>(null);
@@ -818,7 +819,7 @@ function PlayPageClient() {
   const handleEpisodeChange = (episodeNumber: number) => {
     if (episodeNumber >= 0 && episodeNumber < totalEpisodes) {
       // 在更换集数前保存当前播放进度
-      if (artPlayerRef.current && artPlayerRef.current.paused) {
+      if (artPlayerRef.current) {
         saveCurrentPlayProgress();
       }
       setCurrentEpisodeIndex(episodeNumber);
@@ -829,7 +830,7 @@ function PlayPageClient() {
     const d = detailRef.current;
     const idx = currentEpisodeIndexRef.current;
     if (d && d.episodes && idx > 0) {
-      if (artPlayerRef.current && !artPlayerRef.current.paused) {
+      if (artPlayerRef.current) {
         saveCurrentPlayProgress();
       }
       setCurrentEpisodeIndex(idx - 1);
@@ -840,7 +841,7 @@ function PlayPageClient() {
     const d = detailRef.current;
     const idx = currentEpisodeIndexRef.current;
     if (d && d.episodes && idx < d.episodes.length - 1) {
-      if (artPlayerRef.current && !artPlayerRef.current.paused) {
+      if (artPlayerRef.current) {
         saveCurrentPlayProgress();
       }
       setCurrentEpisodeIndex(idx + 1);
@@ -1016,6 +1017,9 @@ function PlayPageClient() {
     return () => {
       if (saveIntervalRef.current) {
         clearInterval(saveIntervalRef.current);
+      }
+      if (nextEpisodeTimeoutRef.current) {
+        clearTimeout(nextEpisodeTimeoutRef.current);
       }
     };
   }, []);
@@ -1231,6 +1235,8 @@ function PlayPageClient() {
                     break;
                   default:
                     console.log('无法恢复的错误');
+                    setIsVideoLoading(false);
+                    setError('视频加载失败，请换源或重试');
                     hls.destroy();
                     break;
                 }
@@ -1311,7 +1317,7 @@ function PlayPageClient() {
               const currentTime = artPlayerRef.current?.currentTime || 0;
               if (currentTime > 0) {
                 const newConfig = {
-                  ...skipConfig,
+                  ...skipConfigRef.current,
                   outro_time: currentTime,
                 };
                 handleSkipConfigChange(newConfig);
@@ -1417,7 +1423,10 @@ function PlayPageClient() {
         const d = detailRef.current;
         const idx = currentEpisodeIndexRef.current;
         if (d && d.episodes && idx < d.episodes.length - 1) {
-          setTimeout(() => {
+          if (nextEpisodeTimeoutRef.current) {
+            clearTimeout(nextEpisodeTimeoutRef.current);
+          }
+          nextEpisodeTimeoutRef.current = setTimeout(() => {
             setCurrentEpisodeIndex(idx + 1);
           }, 1000);
         }
@@ -1672,6 +1681,9 @@ function PlayPageClient() {
       if (saveIntervalRef.current) {
         clearInterval(saveIntervalRef.current);
       }
+      if (nextEpisodeTimeoutRef.current) {
+        clearTimeout(nextEpisodeTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -1905,7 +1917,7 @@ function PlayPageClient() {
                 isEpisodeSelectorCollapsed ? 'col-span-1' : 'md:col-span-3'
               }`}
             >
-              <div className='relative w-full h-[300px] lg:h-full'>
+              <div className='relative w-full aspect-video md:aspect-auto md:h-[300px] lg:h-full'>
                 <div
                   ref={artRef}
                   className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg'

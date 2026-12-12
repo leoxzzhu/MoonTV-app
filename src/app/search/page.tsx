@@ -35,7 +35,11 @@ function SearchPageClient() {
     if (typeof window !== 'undefined') {
       const userSetting = localStorage.getItem('defaultAggregateSearch');
       if (userSetting !== null) {
-        return JSON.parse(userSetting);
+        try {
+          return JSON.parse(userSetting);
+        } catch {
+          return true;
+        }
       }
     }
     return true; // 默认启用聚合
@@ -89,7 +93,7 @@ function SearchPageClient() {
         }
       }
     });
-  }, [searchResults]);
+  }, [searchResults, searchQuery]);
 
   useEffect(() => {
     // 无搜索参数时聚焦搜索框
@@ -210,12 +214,14 @@ function SearchPageClient() {
     setIsLoading(true);
     setShowResults(true);
 
-    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-    // 直接发请求
-    fetchSearchResults(trimmed);
-
-    // 保存到搜索历史 (事件监听会自动更新界面)
-    addSearchHistory(trimmed);
+    if (searchParams.get('q') === trimmed) {
+      // 相同关键词再次提交时 URL 不变，需要主动刷新
+      fetchSearchResults(trimmed);
+      addSearchHistory(trimmed);
+    } else {
+      // URL 变化后由 searchParams effect 统一请求并写历史，避免重复请求
+      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+    }
   };
 
   // 返回顶部功能
