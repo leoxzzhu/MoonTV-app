@@ -1,15 +1,17 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-const serverUrl = process.env.PUBLIC_URL || 'http://45.142.166.74:3000';
-
 const config: CapacitorConfig = {
   appId: 'com.moontv.app',
   appName: 'MoonTV',
-  webDir: 'public',
+  webDir: 'launcher',
   server: {
-    url: serverUrl,
-    cleartext: serverUrl.startsWith('http://')
-  }
+    // LAN / self-hosted servers are commonly plain HTTP.
+    cleartext: true,
+    // Keep the configured backend inside the WebView instead of opening a browser.
+    allowNavigation: ['*', 'http://*'],
+    // Return to the bundled setup page when the backend cannot be loaded.
+    errorPath: 'index.html',
+  },
 };
 
 export default config;

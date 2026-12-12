@@ -5,7 +5,7 @@
 - https://github.com/orion-lib/OrionTV
 - 一个基于 Next.js 构建的现代化影视资源聚合平台，支持多种视频源，提供流畅的观影体验。
 - 本项目仅修改了页面样式，使页面顶部留出足够空间，避免了手机端与顶部手机状态栏重叠的问题。
-- 使用您的服务器搭建好本项目，使用AI编程工具，将项目地址设为http://你的服务器IP:3000 即可直接打包为安卓应用。
+- 使用您的服务器搭建好本项目，APK 内不再写死服务器地址：首次打开应用会进入「服务器设置」页，手动填写 `http://你的服务器IP:3000`（或 https 域名）后点「保存并进入」即可；地址保存在手机本机，重新打开应用或地址不通时可随时修改。
 - 项目运行在3000端口，记得开启端口访问。
 - 版本已经提供了成品apk文件，默认访问密码为654321
 ![](demo.png)
@@ -42,6 +42,31 @@
 # 本机部署
 ./deploy.sh local
 ```
+
+## 本地真机调试 APK 界面
+
+APK 没有独立的原生界面，它显示的是 Capacitor WebView：首次打开为 `launcher/index.html` 的「服务器设置」页，之后加载填写的服务地址。调试手机里的 APK 界面按下面做：
+
+```bash
+# 1. 安装 adb（如已装 Android Studio 可跳过）
+brew install android-platform-tools
+
+# 2. 本机启动服务，只监听 127.0.0.1
+cd MoonTV-app
+PASSWORD=654321 NEXT_PUBLIC_STORAGE_TYPE=localstorage ./node_modules/.bin/next dev -H 127.0.0.1
+
+# 3. 手机开启 USB 调试并连上电脑，把手机的 3000 端口转发到本机
+adb reverse tcp:3000 tcp:3000
+```
+
+然后打开 APK，在「服务器设置」页填 `http://127.0.0.1:3000`，点「保存并进入」。
+
+调试 WebView：桌面 Chrome 打开 `chrome://inspect/#devices`，选中该应用的 WebView 点 `inspect`，即可用 DevTools 看 Elements / Console / Network，这就是 APK 内实际显示的页面。
+
+- 地址不可达时，`server.errorPath` 会让 WebView 自动回到「服务器设置」页，不会白屏。
+- 结束调试：`adb reverse --remove tcp:3000`
+- 只在桌面看设置页，不起 APK：`python3 -m http.server 3001 -d launcher --bind 127.0.0.1`，浏览器打开 `http://127.0.0.1:3001`。
+- 装了 Android SDK 也可用 `npx cap run android --livereload --external` 直接跑真机热重载。
 
 ## 部署方式
 

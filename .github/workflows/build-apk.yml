@@ -60,16 +60,12 @@ jobs:
         run: pnpm gen:manifest
 
       - name: Add Android platform if missing
-        env:
-          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
 
       - name: Sync Capacitor
-        env:
-          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
         run: npx cap sync android
 
       - name: Configure Gradle mirrors
